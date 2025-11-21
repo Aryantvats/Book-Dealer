@@ -1,9 +1,10 @@
 import express from 'express';
-import { Book } from '../models/bookModel.js';
+import Book from '../models/Book.js';
+import { authenticateToken, isAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.post('/', async (req,res) => {
+router.post('/', authenticateToken, isAdmin, async (req,res) => {
     try{
         if(!req.body.title || !req.body.author || !req.body.publishYear){
              return res.status(400).json({
@@ -13,7 +14,12 @@ router.post('/', async (req,res) => {
             const newBook = {
                 title: req.body.title,
                 author: req.body.author,
-                publishYear: req.body.publishYear
+                publishYear: req.body.publishYear,
+                ...(req.body.price !== undefined && { price: req.body.price }),
+                ...(req.body.category && { category: req.body.category }),
+                ...(req.body.rating !== undefined && { rating: req.body.rating }),
+                ...(req.body.description && { description: req.body.description }),
+                ...(req.body.image_url && { image_url: req.body.image_url }),
             };
 
             const book = await Book.create(newBook);
@@ -30,7 +36,7 @@ router.post('/', async (req,res) => {
 
 router.get('/', async (req,res) => {
     try{
-       const books = await Book.find({});
+       const books = await Book.findAll();
   
        return res.status(200).json({
         count: books.length,
@@ -45,12 +51,16 @@ router.get('/', async (req,res) => {
 router.get('/:id',async(req,res)=>{
     try{
         const { id } = req.params;
-        const books = await Book.findById(id);
+        const book = await Book.findByPk(id);
         
 
+        if (!book) {
+            return res.status(404).json({
+                msg: "Book not found"
+            });
+        }
         return res.status(200).json({
-            count: books.length,
-            data: books
+            data: book
         });
     }catch(error){
         console.log(error.message);
@@ -58,7 +68,7 @@ router.get('/:id',async(req,res)=>{
     }
 });
 
-router.put('/:id', async(req,res) => {
+router.put('/:id', authenticateToken, isAdmin, async(req,res) => {
     try{
         if(!req.body.title || !req.body.author || !req.body.publishYear){
             return res.status(400).json({
@@ -68,9 +78,22 @@ router.put('/:id', async(req,res) => {
 
            const { id } = req.params;
 
-           const result = await Book.findByIdAndUpdate(id, req.body);
+           const updateData = {
+               title: req.body.title,
+               author: req.body.author,
+               publishYear: req.body.publishYear,
+               ...(req.body.price !== undefined && { price: req.body.price }),
+               ...(req.body.category && { category: req.body.category }),
+               ...(req.body.rating !== undefined && { rating: req.body.rating }),
+               ...(req.body.description && { description: req.body.description }),
+               ...(req.body.image_url && { image_url: req.body.image_url }),
+           };
+           
+           const [updatedRowsCount] = await Book.update(updateData, {
+               where: { id: id }
+           });
 
-           if(!result){
+           if(updatedRowsCount === 0){
             return res.status(404).json({
                msg: "Book not found"
             });
@@ -82,13 +105,15 @@ router.put('/:id', async(req,res) => {
     }
 });
 
-router.delete('/:id', async(req,res) => {
+router.delete('/:id', authenticateToken, isAdmin, async(req,res) => {
     try{
         const { id } = req.params;
 
-        const result = await Book.findByIdAndDelete(id);
+        const deletedRowsCount = await Book.destroy({
+            where: { id: id }
+        });
 
-        if(!result){
+        if(deletedRowsCount === 0){
             return res.status(404).json({
                msg: "Book not found"
             });

@@ -3,12 +3,23 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
 import { BrowserRouter } from 'react-router-dom'
-import {SnackbarProvider} from 'notistack'
+import { SnackbarProvider } from 'notistack'
+import { CartProvider } from './context/CartContext'
+import { AuthProvider } from './context/AuthContext'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <BrowserRouter>
-  <SnackbarProvider>
-  <App />
-  </SnackbarProvider>
-  </BrowserRouter>
+  <React.StrictMode>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <SnackbarProvider>
+          <AuthProvider>
+            <CartProvider>
+              <App />
+            </CartProvider>
+          </AuthProvider>
+        </SnackbarProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
+  </React.StrictMode>
 );

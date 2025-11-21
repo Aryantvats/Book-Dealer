@@ -1,13 +1,12 @@
 import express from "express";
-// import { PORT , mongoDBURL } from "./config.js"
-import mongoose from "mongoose";
+import sequelize from './config/database.js';
 import booksRoute from './routes/booksRoute.js';
+import authRoutes from './routes/authRoutes.js';
 import dotenv from 'dotenv'
 import path from 'path';
 import cors from "cors";
 dotenv.config();
-const PORT = process.env.PORT;
-const mongoDBURL = process.env.mongoDBURL;
+const PORT = process.env.PORT || 5000;
 
 const __dirname = path.resolve();
 
@@ -22,8 +21,9 @@ app.use(express.json());
 // routes
 
 
-// Middleware for parsing request body
-app.use('/books', booksRoute);
+// API Routes
+app.use('/api/books', booksRoute);
+app.use('/api/auth', authRoutes);
 app.use(express.static(path.join(__dirname, "frontend/dist")));
 app.get("*", (req, res) => {
     res.sendFile(path.join(__dirname, "frontend", "dist", "index.html"));
@@ -42,15 +42,23 @@ app.get("*", (req, res) => {
         //      })
         // );
         
-        mongoose
-        .connect(mongoDBURL)
-.then(() => {
-    console.log('App connected to database');
+// Test database connection and sync models
+sequelize.authenticate()
+  .then(() => {
+    console.log('✅ Database connection established successfully.');
+    
+    // Sync database (create tables if they don't exist)
+    return sequelize.sync({ force: process.env.FORCE_SYNC === 'true' });
+  })
+  .then(() => {
+    console.log('📊 Database synchronized successfully.');
+    
+    // Start server
     app.listen(PORT, () => {
-        console.log(`App is listening to port: ${PORT}`);
+      console.log(`🚀 Server is running on port ${PORT}`);
     });
-})
-.catch((error) => {
-    console.log(error);
-})
+  })
+  .catch((error) => {
+    console.error('❌ Unable to connect to the database:', error);
+  });
 
